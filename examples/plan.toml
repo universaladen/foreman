@@ -1,0 +1,36 @@
+# A plan describes one objective as tasks with dependencies and acceptance checks.
+# Load it with:  foreman plan load PROJECT examples/plan.toml
+# Then do the tasks yourself, or let Claude Code do them with "foreman run".
+#
+# Change the paths and commands to match your project. Every command listed under
+# "run" is executed on your computer, without a shell, when work is submitted.
+
+objective = "Add password hashing"
+
+[[task]]
+key = "design"
+title = "Choose the hashing approach"
+description = "Decide the algorithm and parameters, and note why."
+agent = "architect"
+writes = false          # read-only: any file change is flagged
+
+[[task.check]]
+description = "I agree with the choice"
+manual = true           # only you can confirm this
+
+[[task]]
+key = "implement"
+title = "Implement hashing"
+description = "Add hash and verify functions with tests."
+writes = true
+scope = ["src/auth/", "tests/test_auth.py"]   # changes elsewhere are flagged
+depends_on = ["design"]
+
+[[task.check]]
+description = "tests pass"
+run = ["uv", "run", "pytest", "tests/test_auth.py"]
+timeout_seconds = 600
+
+[[task.check]]
+description = "the interface is easy to use correctly"
+manual = true
