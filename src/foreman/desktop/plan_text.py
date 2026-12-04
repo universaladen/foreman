@@ -3,6 +3,11 @@
 from foreman.core.plan import PlanSpec
 from foreman.security.display import clean
 
+PLAN_WARNING = (
+    "A model wrote this plan. Read it, especially the commands: they will run on this "
+    "computer, with your rights, when each task's work is checked."
+)
+
 
 def plan_text(plan: PlanSpec) -> str:
     lines = [f"Objective: {plan.objective}", ""]

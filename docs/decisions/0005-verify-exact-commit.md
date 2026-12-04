@@ -15,4 +15,4 @@ Foreman commits the submitted work, checks that commit in a disposable checkout,
 - What is accepted is what was tested.
 - Checks must set up their own dependencies, which costs time.
 - Writing tasks within an objective are effectively serial. Parallel writers need scope analysis and re-verification, planned for Phase 7.
-- Merging into your own branch stays a manual step until approvals exist.
+- Merging into your own branch stays a manual step until approvals exist. (Since [0014](0014-home-and-adding-work.md) the desktop app can do it when asked.)

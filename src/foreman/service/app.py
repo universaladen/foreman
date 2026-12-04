@@ -46,6 +46,7 @@ from foreman.security.credentials import SecretStore, Vault
 from foreman.security.redaction import Redactor
 from foreman.service.agents import AgentService
 from foreman.service.dashboard import DashboardService
+from foreman.service.delivery import DeliveryService
 from foreman.service.doctor import Finding, examine
 from foreman.service.engines import EngineContext, EngineFactory, Engines
 from foreman.service.memory import MemoryService
@@ -169,6 +170,7 @@ class Foreman:
         self.config = SettingsService(paths.config_file, self.apply_settings)
         self.dashboard = DashboardService(database, loaded.problems)
         self.memory = MemoryService(database, redactor, self.project)
+        self.delivery = DeliveryService(database, self._worktrees, paths.locks)
         self._reports = ReportService(database, self._orchestrator.blockers)
 
     @classmethod
@@ -393,12 +395,20 @@ class Foreman:
 
     # Automatic execution
 
-    async def run(self, task_reference: str | None = None, using: str | None = None) -> RunReport:
-        """Have the engines work on every task they may, or on one task.
+    async def run(
+        self,
+        task_reference: str | None = None,
+        using: str | None = None,
+        objective_reference: str | None = None,
+    ) -> RunReport:
+        """Have the engines work on every task they may, on one objective, or on one task.
 
         ``using`` replaces your routing preferences with one ``backend[:model]``.
         """
         only = self._task_id(task_reference) if task_reference else None
+        objective = (
+            self.boards(objective_reference)[0].objective.id if objective_reference else None
+        )
         if only:
             detail = self.task_detail(only)
             if detail.task.status not in STARTABLE:
@@ -407,10 +417,10 @@ class Foreman:
                 )
         router = self._engines.router(using)
         scheduler = Scheduler(self._orchestrator, router)
-        attempted = await scheduler.run_until_idle(only)
+        attempted = await scheduler.run_until_idle(only, objective)
         needed: dict[ProjectId, set[str]] = {}
         for task in self._orchestrator.startable():
-            if only and task.id != only:
+            if (only and task.id != only) or (objective and task.objective_id != objective):
                 continue
             backends = {executor.backend_id for executor in router.plan(task).executors}
             if backends and not any(self._orchestrator.permits(task, b) for b in backends):

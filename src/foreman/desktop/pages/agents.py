@@ -18,6 +18,7 @@ def _may_change(agent: AgentDefinition) -> str:
 
 class AgentsPage(Page):
     key = "agents"
+    advanced = True
     title = "Agents"
     summary = "The specialists, what each may change, and the engines each one uses."
 

@@ -141,7 +141,7 @@ A draft is an ordinary read-only task for the project-manager agent with a `Summ
 
 ## Desktop app
 
-`desktop` sits beside `cli` at the top. It may use `service` (and plain data types) and nothing below it, and no other package may import Qt; `import-linter` enforces both. A page builds widgets and calls the service. It decides nothing.
+`desktop` sits beside `cli` at the top. It may use `service` (and plain data types) and nothing below it, and no other package may import Qt; `import-linter` enforces both. A page builds widgets and calls the service. It decides nothing. `service.delivery` reads what a task changed and, on request, adds a finished objective's work to the user's branch ([decision 0014](decisions/0014-home-and-adding-work.md)).
 
 - **Engine thread:** the service is asyncio-based, so one background thread owns an event loop. `Engine.run` hands it work and the result returns to the window's thread as a Qt signal. Cancelling and closing are clean; callers see asyncio's `CancelledError`.
 - **Context:** each page gets the service, the engine thread, the prompts and a registry of its controls. `Context.guard` turns a refusal into a message and a bug into a generic message plus a log entry; `NeedsFirstError` is plain guidance ("select a task first").

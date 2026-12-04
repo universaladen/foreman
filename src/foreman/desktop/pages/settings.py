@@ -27,6 +27,7 @@ def _spin(low: int, high: int) -> QSpinBox:
 
 class SettingsPage(Page):
     key = "settings"
+    advanced = True
     title = "Settings"
     summary = "Limits, memory, engines and logging. Saved changes apply to the next attempt."
 

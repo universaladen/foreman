@@ -15,6 +15,11 @@ A minimum safety floor (scrubbed environment, worktrees, restricted mode, execut
 | 9 Security | Policies, approvals, rollback, Docker runner | Adversarial tests pass | **Done**, including the sandbox on a real Docker daemon |
 | 10 Release | Integration tests, packaging, install guide | Installs and runs on a clean profile | **Done with empty user folders** on the development PC; no second computer tried |
 
+## After the ten phases: desktop redesign (2026-12-04)
+
+- Home and History added; earlier screens behind "Show advanced"; accepted work can be added to your branch from the app ([decision 0014](decisions/0014-home-and-adding-work.md)).
+- Checked by tests that drive the real widgets with a stand-in engine, and by screenshots in dark and light palettes. The new flow has not been tried with a live model.
+
 ## Phase 10 report
 
 - 1068 tests pass, coverage 96.2%, format, lint, types and import boundaries clean (17 minutes).

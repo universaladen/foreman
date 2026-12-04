@@ -66,7 +66,6 @@ def table(headers: Sequence[str], *, stretch: int | Sequence[int] = 0) -> QTable
     view.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
     view.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
     view.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
-    view.setAlternatingRowColors(True)
     view.setShowGrid(False)
     view.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.ResizeToContents)
     for column in (stretch,) if isinstance(stretch, int) else stretch:

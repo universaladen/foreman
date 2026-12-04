@@ -30,6 +30,7 @@ _HEALTH = {
 
 class DashboardPage(Page):
     key = "dashboard"
+    advanced = True
     title = "Dashboard"
     summary = "Everything in progress, and what is waiting for you."
 

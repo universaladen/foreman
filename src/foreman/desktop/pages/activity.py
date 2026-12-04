@@ -16,6 +16,7 @@ _BATCH = 200
 
 class ActivityPage(Page):
     key = "activity"
+    advanced = True
     title = "Live activity"
     summary = "What is running now, what each agent is doing, and what went wrong."
 

@@ -123,6 +123,8 @@ def describe(event: Event) -> tuple[str, str]:
             return GOOD, "accepted into the integration branch"
         case "task.created":
             return MUTED, "task created"
+        case "objective.added_to_project":
+            return GOOD, f"added to your branch {data.get('branch')}"
         case "project.added":
             return INFO, f"project added: {data.get('name')}"
         case "objective.created":

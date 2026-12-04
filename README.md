@@ -25,7 +25,7 @@ A local, multi-agent AI engineering workspace for Windows 11. The goal: you give
 | Project memory: accepted work is remembered and recalled | |
 | Crash recovery, cancellation and an activity log | |
 | A report on each objective: work, cost, what needs you | |
-| A desktop app with eight screens (dashboard, projects, agents, models, workflow, live activity, memory, settings) | |
+| A desktop app: ask for a change on one Home screen, with eight advanced screens behind it | |
 | Approval before new commands run, rollback, an optional Docker sandbox, a tamper-evident log | |
 | An installer package, a standalone build and `foreman doctor` | |
 
@@ -76,6 +76,17 @@ uv run foreman-desktop
 ```
 
 The window shows the same projects, tasks and notes as the command line, and the two can be used together. It never decides anything itself: every button asks the same service the commands use.
+
+To get a change made, stay on **Home**:
+
+1. Pick your project, or press **Add folder** (it must be a git repository with a commit).
+2. Type the change and press **Make a plan**. The first time, Foreman asks whether the engine may read the project.
+3. Read the plan, including the commands it will run, and approve it.
+4. When the work has been tested, read the difference. **Send back with a note** to have it tried again, or **Approve and add to my project**.
+
+Adding puts the work on the branch you have checked out. It is refused, leaving your project as it was, if you have uncommitted changes, if the two versions conflict, or if your branch lacks the commit the work started from. If your branch has new commits the two are merged, and you are told that the combination was not tested. A plan with several tasks asks you to approve each; nothing reaches your branch until the last.
+
+**History** lists every change you asked for. **Show advanced** reveals the other screens:
 
 | Screen | What you can do there |
 |---|---|
@@ -277,7 +288,7 @@ Also: `task cancel`, `task retry`, `recover` (after a crash) and `events --follo
 
 ### Where your work ends up
 
-Foreman never changes your branches or your checkout. Accepted tasks are collected, in order, on `foreman/<objective>/integration`. When you are satisfied, merge it yourself:
+Accepted tasks are collected, in order, on `foreman/<objective>/integration`. Your branch and checkout change only when you press **Add to my project** (or **Approve and add to my project**) in the desktop app. From the command line, merge it yourself:
 
 ```powershell
 git merge foreman/<objective>/integration
@@ -304,7 +315,7 @@ Shells, script hosts, download and remote-access tools, system installers, tools
 uv run foreman rollback TASK
 ```
 
-It moves the objective's branch back to before that task, reopens that task and everything built on it, sets their old branches aside and forgets their memory notes. The old position is kept under `refs/foreman/rollback/`. Your own branches are never changed; if the work is already merged into one, Foreman shows the `git revert` command.
+It moves the objective's branch back to before that task, reopens that task and everything built on it, sets their old branches aside and forgets their memory notes. The old position is kept under `refs/foreman/rollback/`. Rolling back never changes your own branches; if the work is already in one, Foreman shows the `git revert` command.
 
 **Docker sandbox (optional, per project).** Checks run in a Linux container with no network, no extra rights, and a read-only copy of the work. Pull the image yourself first; Foreman never downloads one. Windows-only tools such as `py` are not available inside it.
 

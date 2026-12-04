@@ -25,6 +25,7 @@ _KIND_NAMES = {
 
 class MemoryPage(Page):
     key = "memory"
+    advanced = True
     title = "Memory"
     summary = (
         "What Foreman remembers about each project. Notes matching a task are given to its agent."

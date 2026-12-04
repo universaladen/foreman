@@ -15,6 +15,7 @@ NEEDED_MODULES = {
     "test_desktop_activity_memory_settings.py",
     "test_desktop_agents_models.py",
     "test_desktop_dashboard.py",
+    "test_desktop_home.py",
     "test_desktop_projects.py",
     "test_desktop_safety.py",
     "test_desktop_workflow.py",
@@ -34,5 +35,5 @@ def test_every_control_in_the_app_was_used_by_a_test(
 
 def test_there_are_controls_on_every_screen(desk: Desk) -> None:
     names = desk.window.ctx.controls.names()
-    assert {name.split(".")[0] for name in names} == set(desk.window.pages)
+    assert {name.split(".")[0] for name in names} == {*desk.window.pages, "window"}
     assert len(names) >= 40

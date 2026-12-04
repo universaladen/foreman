@@ -72,18 +72,20 @@ class Scheduler:
         others = any(e.backend_id != chosen.backend_id for e in usable)
         return Choice(chosen, reason, others)
 
-    async def run_until_idle(self, only: TaskId | None = None) -> list[Task]:
+    async def run_until_idle(
+        self, only: TaskId | None = None, objective: ObjectiveId | None = None
+    ) -> list[Task]:
         """Recover, then attempt tasks until none can proceed without the user.
 
-        ``only`` limits the work to one task. Returns the task as it stood after
-        each attempt.
+        ``only`` limits the work to one task, ``objective`` to one objective.
+        Returns the task as it stood after each attempt.
         """
         await self._orchestrator.recover()
         active: dict[asyncio.Task[Task], _Job] = {}
         finished: list[Task] = []
         try:
             while True:
-                self._launch(active, only)
+                self._launch(active, only, objective)
                 if not active:
                     return finished
                 done, _ = await asyncio.wait(active, return_when=asyncio.FIRST_COMPLETED)
@@ -114,7 +116,12 @@ class Scheduler:
         elif failure.category in _PAUSES_MODEL:
             self.paused[executor.label] = reason
 
-    def _launch(self, active: dict[asyncio.Task[Task], _Job], only: TaskId | None) -> None:
+    def _launch(
+        self,
+        active: dict[asyncio.Task[Task], _Job],
+        only: TaskId | None,
+        objective: ObjectiveId | None,
+    ) -> None:
         limit = self._orchestrator.limits.max_parallel_runs
         running = {job.task.id for job in active.values()}
         sessions = Counter(job.executor.backend_id for job in active.values())
@@ -124,6 +131,8 @@ class Scheduler:
         }
         for task in self._orchestrator.startable():
             if (only and task.id != only) or task.id in running or task.id in self.refused:
+                continue
+            if objective and task.objective_id != objective:
                 continue
             choice = self.choose(task)
             executor = choice.executor

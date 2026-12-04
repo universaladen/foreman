@@ -23,6 +23,7 @@ _STATE = {
 
 class ModelsPage(Page):
     key = "models"
+    advanced = True
     title = "Models"
     summary = "The services that run models, how you sign in, and which agents use them."
 

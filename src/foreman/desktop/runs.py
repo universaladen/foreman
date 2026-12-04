@@ -11,7 +11,7 @@ def summarize(report: RunReport) -> str:
     lines = []
     attempted = {task.id: task for task in report.attempted}
     if attempted:
-        lines.append(f"{len(attempted)} task(s) were attempted. See Workflow for the results.")
+        lines.append(f"{len(attempted)} task(s) were attempted. See Home for the results.")
     else:
         lines.append("No task was ready to run.")
     for backend, reason in report.paused.items():
@@ -23,7 +23,7 @@ def summarize(report: RunReport) -> str:
     for project, backends in report.needs_consent:
         lines.append(
             f"Project '{project.name}' has not allowed {', '.join(backends)}. "
-            "Allow it on the Projects page."
+            "Allow it under Advanced, on the Projects screen."
         )
     return clean("\n".join(lines))
 

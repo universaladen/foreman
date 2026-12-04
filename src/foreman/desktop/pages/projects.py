@@ -7,21 +7,17 @@ from foreman.desktop import viewers
 from foreman.desktop.context import Context, NeedsFirstError
 from foreman.desktop.forms import Action, Choice, FormDialog, Text
 from foreman.desktop.pages.base import Page
-from foreman.desktop.plan_text import plan_text
+from foreman.desktop.plan_text import PLAN_WARNING, plan_text
 from foreman.desktop.widgets import card, fill, muted, section, select, selected_key, table
 from foreman.domain.project import Project
 from foreman.domain.task import TaskStatus
 from foreman.service.app import PlanDraft
 from foreman.service.dashboard import is_draft
 
-_WARNING = (
-    "A model wrote this plan. Read it, especially the commands: they will run on this "
-    "computer, with your rights, when each task's work is checked."
-)
-
 
 class ProjectsPage(Page):
     key = "projects"
+    advanced = True
     title = "Projects"
     summary = "Your repositories, which engines may see them, and the work planned for them."
 
@@ -196,7 +192,7 @@ class ProjectsPage(Page):
                 Action("save", "Save to a file..."),
                 Action("discard", "Discard"),
             ],
-            intro=_WARNING,
+            intro=PLAN_WARNING,
             document=plan_text(draft.plan),
         )
         key = self.ctx.prompts.form(dialog)

@@ -13,12 +13,13 @@ from PySide6.QtWidgets import (
 )
 
 from foreman.core.rollback import RollbackPlan
-from foreman.desktop import runs, viewers
+from foreman.desktop import decisions, runs, viewers
 from foreman.desktop.context import Context, NeedsFirstError
+from foreman.desktop.decisions import request_lines
 from foreman.desktop.format import BOARD, day_and_clock, duration, status_label, tokens
-from foreman.desktop.forms import Action, Check, Choice, FormDialog, Text
+from foreman.desktop.forms import Action, Choice, FormDialog, Text
 from foreman.desktop.pages.base import Page
-from foreman.domain.safety import ActionKind, Approval
+from foreman.domain.safety import Approval
 from foreman.domain.task import CommandCheck, ManualCheck, SummaryCheck, Task, TaskStatus
 from foreman.security.display import clean
 from foreman.service.app import ObjectiveBoard, TaskDetail
@@ -56,14 +57,6 @@ def _check_lines(detail: TaskDetail) -> list[str]:
         if result and not result.passed and result.output_excerpt.strip():
             tail = result.output_excerpt.rstrip().splitlines()[-_OUTPUT_LINES:]
             lines += ["", "  ```", *(f"  {line}" for line in tail), "  ```", ""]
-    return lines
-
-
-def request_lines(requests: list[Approval]) -> list[str]:
-    lines = []
-    for item in requests:
-        warning = " **(installs packages)**" if item.action is ActionKind.DEPENDENCY_INSTALL else ""
-        lines.append(f"- {item.summary}{warning}")
     return lines
 
 
@@ -143,6 +136,7 @@ def detail_markdown(
 
 class WorkflowPage(Page):
     key = "workflow"
+    advanced = True
     title = "Workflow"
     summary = "The task board. Select a task to see its history and decide what happens next."
 
@@ -255,7 +249,7 @@ class WorkflowPage(Page):
             self.detail.setPlainText(
                 "Select a task to see its details."
                 if board
-                else "There are no objectives yet. Load or draft a plan on the Projects page."
+                else "There are no objectives yet. Ask for a change on Home."
             )
             self._set_buttons(None)
 
@@ -335,43 +329,12 @@ class WorkflowPage(Page):
         runs.run_tasks(self.ctx, self._need_task())
 
     def _approve(self) -> None:
-        task_id = self._need_task()
-        detail = self.app.task_detail(task_id)
-        diff = detail.evidence.diff if detail.evidence else None
-        flagged = bool(diff and diff.flagged_paths)
-        flagged = flagged or bool(detail.task.writes_files and diff and not diff.changed_paths)
-        notes = [f"Approve '{detail.task.title}'? The work joins the objective's branch."]
-        if detail.blockers:
-            notes.append("Still needed first: " + "; ".join(detail.blockers))
-        if diff and diff.flagged_paths:
-            notes.append("FLAGGED: " + ", ".join(diff.flagged_paths))
-        fields = [Check("accept_flagged", "I have read the flagged items and accept them")]
-        dialog = FormDialog(
-            "Approve work",
-            fields if flagged else (),
-            [Action("approve", "Approve", primary=True)],
-            intro="\n\n".join(notes),
-        )
-        if self.ctx.prompts.form(dialog) != "approve":
-            return
-        accept = bool(dialog.value("accept_flagged")) if flagged else False
-        result = self.app.review_task(task_id, approved=True, accept_flagged=accept)
-        if result.blockers:
-            self.ctx.prompts.info("Not finished yet", "Still needed: " + "; ".join(result.blockers))
-        self._after()
+        if decisions.approve(self.ctx, self._need_task()) is not None:
+            self._after()
 
     def _reject(self) -> None:
-        task_id = self._need_task()
-        dialog = FormDialog(
-            "Reject work",
-            [Text("findings", "What is wrong", multiline=True)],
-            [Action("reject", "Reject", primary=True)],
-            intro="The agent is told this and tries again.",
-        )
-        if self.ctx.prompts.form(dialog) != "reject":
-            return
-        self.app.review_task(task_id, approved=False, findings=(dialog.text("findings"),))
-        self._after()
+        if decisions.send_back(self.ctx, self._need_task()):
+            self._after()
 
     def _sign_off(self) -> None:
         task_id = self._need_task()
@@ -398,21 +361,7 @@ class WorkflowPage(Page):
         self._after()
 
     def _allow(self) -> None:
-        task_id = self._need_task()
-        requests = self.app.requests_for(task_id)
-        dialog = FormDialog(
-            "Allow commands",
-            actions=[Action("allow", "Allow these commands", primary=True)],
-            intro="These run with your rights (or in the project's sandbox) when the task is "
-            "checked. Allowing one lets this project run that exact command from now on, "
-            "unless you work in supervised mode.",
-            document=chr(10).join(line.replace("**", "") for line in request_lines(requests)),
-        )
-        if self.ctx.prompts.form(dialog) != "allow":
-            return
-        self.ctx.run_async(
-            "Run checks", lambda: self.app.allow_task(task_id), lambda _detail: self._after()
-        )
+        decisions.allow(self.ctx, self._need_task(), self._after)
 
     def _refuse(self) -> None:
         task_id = self._need_task()

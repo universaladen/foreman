@@ -31,9 +31,9 @@ def muted_color(palette: QPalette) -> str:
 def stylesheet(muted: str) -> str:
     return f"""
 QWidget {{ font-size: 13px; }}
+QFrame#side {{ background: palette(base); border-right: 1px solid palette(midlight); }}
 QListWidget#nav {{
-    background: palette(base); border: none; border-right: 1px solid palette(midlight);
-    padding-top: 12px; outline: 0;
+    background: transparent; border: none; border-radius: 0; padding-top: 12px; outline: 0;
 }}
 QListWidget#nav::item {{ padding: 11px 18px; margin: 2px 10px; border-radius: 8px; }}
 QListWidget#nav::item:hover {{ background: palette(alternate-base); }}
@@ -42,6 +42,7 @@ QLabel#brand {{ font-size: 17px; font-weight: 700; padding: 18px 24px 6px 24px; 
 QLabel[role="title"] {{ font-size: 24px; font-weight: 600; }}
 QLabel[role="section"] {{ font-size: 14px; font-weight: 600; padding-top: 6px; }}
 QLabel[role="muted"] {{ color: {muted}; }}
+QLabel[role="headline"] {{ font-size: 17px; font-weight: 600; }}
 QLabel[role="figure"] {{ font-size: 26px; font-weight: 600; }}
 QFrame[role="card"] {{
     background: palette(base); border: 1px solid palette(midlight); border-radius: 10px;
@@ -51,10 +52,12 @@ QPushButton {{
     background: palette(button);
 }}
 QPushButton:hover {{ border-color: {ACCENT}; }}
-QPushButton:disabled {{ color: {muted}; border-color: palette(midlight); }}
+QPushButton:disabled {{
+    color: {muted}; background: transparent; border: 1px dashed palette(midlight);
+}}
 QPushButton[primary="true"] {{ background: {ACCENT}; color: white; border-color: {ACCENT}; }}
 QPushButton[primary="true"]:disabled {{
-    background: palette(midlight); border-color: palette(midlight);
+    color: {muted}; background: transparent; border: 1px dashed palette(midlight);
 }}
 QTableWidget, QListWidget, QTextEdit, QPlainTextEdit, QLineEdit, QComboBox {{
     border: 1px solid palette(midlight); border-radius: 6px; background: palette(base);

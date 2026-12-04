@@ -5,7 +5,9 @@ Layout, per objective::
     foreman/<objective>/integration   every accepted change, in order
     foreman/<objective>/<task>        one writing task's checkpoints
 
-The user's own branches and checkout are never modified.
+Tasks never touch the user's own branches or checkout. The one exception is
+:meth:`Worktrees.add_to_checkout`, which runs only when the user asks for the
+accepted work to be added to their project.
 """
 
 import logging
@@ -40,6 +42,19 @@ class Change:
     """git status letter: A, M, D or T."""
     is_link: bool
     """A symbolic link or submodule, which can point outside the project."""
+
+
+@dataclass(frozen=True)
+class Added:
+    """What adding accepted work to the user's branch did."""
+
+    branch: str
+    previous: str
+    """Where the branch was before."""
+    commit: str
+    """Where it is now."""
+    combined: bool
+    """The branch had moved on, so the two were merged and that mix was never checked."""
 
 
 def integration_branch(objective_id: ObjectiveId) -> str:
@@ -311,6 +326,96 @@ class Worktrees:
             cwd=repo,
         )
         return [name for name in listed.splitlines() if name and not name.startswith("foreman/")]
+
+    # The user's own checkout
+
+    def current_branch(self, repo: Path) -> str | None:
+        """The branch the user has checked out, or ``None`` if there is none."""
+        result = self._git.attempt("symbolic-ref", "-q", "--short", "HEAD", cwd=repo)
+        return result.stdout.strip() or None if result.returncode == 0 else None
+
+    def changed_files(self, repo: Path, base: str, head: str) -> list[str]:
+        raw = self._git.run("diff", "--name-only", "-z", "--no-renames", base, head, cwd=repo)
+        return [name for name in raw.split("\0") if name]
+
+    def diff_text(self, repo: Path, base: str, head: str) -> str:
+        """The difference between two commits, as text to read."""
+        text = self._git.run(
+            "-c",
+            "core.quotepath=false",
+            "diff",
+            "--no-color",
+            "--no-ext-diff",
+            "--no-textconv",
+            base,
+            head,
+            cwd=repo,
+        )
+        return text.encode("utf-8", "replace").decode("utf-8")
+
+    def common_ancestor(self, repo: Path, first: str, second: str) -> str:
+        return self._git.run("merge-base", first, second, cwd=repo)
+
+    def add_to_checkout(self, repo: Path, objective_id: ObjectiveId, start: str) -> Added:
+        """Bring an objective's accepted work into the branch the user has checked out.
+
+        Nothing changes unless it can be done cleanly. ``start`` is the commit the
+        work began from; a branch without it would receive unrelated history too.
+        """
+        branch = self.current_branch(repo)
+        if branch is None:
+            raise ConflictError("your project is not on a branch; switch to one and try again")
+        if branch.startswith("foreman/"):
+            raise ConflictError(
+                f"your project is on Foreman's branch {branch}; switch to your own branch first"
+            )
+        if self._commit_of(repo, "MERGE_HEAD"):
+            raise ConflictError("a merge is unfinished in your project; finish or abort it first")
+        unsaved = self._git.run("status", "--porcelain", "--untracked-files=no", cwd=repo)
+        if unsaved:
+            names = [line[3:] for line in unsaved.splitlines()]
+            more = f" and {len(names) - 5} more" if len(names) > 5 else ""
+            raise ConflictError(
+                f"your project has unsaved changes ({', '.join(names[:5])}{more}). "
+                "Commit or set them aside, then try again"
+            )
+        work = self.integration_head(repo, objective_id)
+        previous = self._git.run("rev-parse", "HEAD", cwd=repo)
+        if self._contains(repo, work, previous):
+            raise ConflictError(f"your branch {branch} already has this work")
+        if not self._contains(repo, start, previous):
+            raise ConflictError(
+                f"your branch {branch} does not contain the commit this work started from; "
+                "switch to the branch you were on when you made the plan"
+            )
+        combined = not self._contains(repo, previous, work)
+        if combined:
+            self._refuse_conflicts(repo, previous, work)
+            how: tuple[str, ...] = ("--no-ff", "-m", f"Add work from Foreman ({objective_id})")
+        else:
+            how = ("--ff-only",)
+        self._git.run("update-ref", f"refs/foreman/before-add/{objective_id}", previous, cwd=repo)
+        try:
+            self._git.run("merge", "--no-edit", *how, work, cwd=repo)
+        except WorkspaceError as error:
+            if self._commit_of(repo, "MERGE_HEAD"):
+                self._git.attempt("merge", "--abort", cwd=repo)
+            raise ConflictError(f"your project was left as it was: {error}") from error
+        return Added(branch, previous, self._git.run("rev-parse", "HEAD", cwd=repo), combined)
+
+    def _refuse_conflicts(self, repo: Path, ours: str, theirs: str) -> None:
+        """Try the merge without touching any file."""
+        result = self._git.attempt(
+            "merge-tree", "--write-tree", "--name-only", "--no-messages", ours, theirs, cwd=repo
+        )
+        if result.returncode == 0:
+            return
+        if result.returncode != 1:
+            raise WorkspaceError(f"cannot compare the two versions: {result.stderr.strip()}")
+        names = ", ".join(line for line in result.stdout.splitlines()[1:] if line)
+        raise ConflictError(
+            f"your changes and Foreman's conflict in {names}. Your project was left as it was"
+        )
 
     def retire(self, repo: Path, task: Task, backup: str) -> None:
         """Set aside a task's worktree and branch so a new attempt starts from accepted work."""

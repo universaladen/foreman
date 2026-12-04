@@ -4,6 +4,15 @@ Notable changes to Foreman. Versions follow [Semantic Versioning](https://semver
 
 ## [Unreleased]
 
+### Changed (desktop redesign)
+
+- The app opens on **Home**: type the change, approve the plan, watch, review the difference. **History** lists past changes. The eight earlier screens are behind **Show advanced**.
+- Tables no longer stripe rows, and unavailable buttons are drawn as unavailable.
+
+### Added (desktop redesign)
+
+- **Approve and add to my project** and **Add to my project**: put accepted work on the branch you have checked out. Refused, changing nothing, on uncommitted changes, conflicts, a detached or Foreman branch, an unfinished merge, or a branch without the commit the work started from. The previous position is kept under `refs/foreman/before-add/`.
+
 ### Added (Phase 10: release)
 
 - An installer package (`install.ps1`, `uninstall.ps1`, pinned library versions) and a standalone build with Python included, both built by `packaging\build-release.ps1`.

@@ -238,10 +238,12 @@ def test_a_plan_is_shown_with_every_command_it_will_run() -> None:
 # The window
 
 
-def test_the_eight_screens_appear_in_the_order_of_the_brief(desk: Desk) -> None:
+def test_home_and_history_come_before_the_screens_of_the_brief(desk: Desk) -> None:
     window = desk.window
     names = [window.nav.item(row).text() for row in range(window.nav.count())]
     assert names == [
+        "Home",
+        "History",
         "Dashboard",
         "Projects",
         "Agents",
@@ -252,6 +254,8 @@ def test_the_eight_screens_appear_in_the_order_of_the_brief(desk: Desk) -> None:
         "Settings",
     ]
     assert list(window.pages) == [
+        "home",
+        "history",
         "dashboard",
         "projects",
         "agents",
@@ -270,11 +274,12 @@ def test_the_window_cannot_be_made_too_small_to_use(desk: Desk) -> None:
 
 def test_going_to_a_screen_shows_it(desk: Desk) -> None:
     desk.go("memory")
-    assert desk.window.current.key == "memory" and desk.window.nav.currentRow() == 6
+    assert desk.window.current.key == "memory" and desk.window.nav.currentRow() == 8
 
 
 def test_the_window_notices_changes_made_elsewhere(desk: Desk) -> None:
-    dashboard = desk.window.pages["dashboard"]
+    dashboard = desk.go("dashboard")
+    desk.window._seen = -1
     with patch.object(dashboard, "refresh", wraps=dashboard.refresh) as refresh:
         desk.window.poll()
         desk.window.poll()

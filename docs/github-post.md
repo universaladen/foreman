@@ -32,7 +32,7 @@ The idea behind it: **don't trust what a model says it did.** Changes are read f
 - Nothing from a project is sent to an engine until you allow it.
 - A new check command needs your approval before it runs. Shells, download tools, system installers and similar are refused.
 - Changes outside a task's scope, deleted tests, and anything that looks like a newly written password or key need explicit acceptance.
-- Roll back accepted work; your own branches are never modified.
+- Your branch changes only when you press the button to add accepted work; rollback never changes it.
 - Optional Docker sandbox for checks: no network, no extra privileges, read-only copy of the work.
 - API keys are stored in Windows Credential Manager.
 - Tamper-evident activity log.
@@ -46,7 +46,7 @@ Requirements: Windows 11, Git, and at least one model (for example [Ollama](http
 You can also build an installer package (needs uv) or a standalone folder with Python included; see the [install guide](install.md).
 
 ```powershell
-git clone https://github.com/LorsDemo/foreman.git
+git clone https://github.com/universaladen/foreman.git
 cd foreman
 uv sync
 uv run foreman doctor

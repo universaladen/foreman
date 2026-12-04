@@ -4,7 +4,7 @@
 
 **Your project**
 
-- Work happens in separate git worktrees; your branches and checkout are not modified.
+- Work happens in separate git worktrees. Your branch and checkout change only when you ask for accepted work to be added in the desktop app; that is refused over uncommitted changes, conflicts or an untracked file in the way, and the earlier position is kept under `refs/foreman/before-add/`.
 - Only the exact commit that was verified can be accepted.
 - Changes outside a task's scope, links, submodules and deleted tests need your explicit acceptance.
 - Git hooks and file-system monitors are disabled for Foreman's git commands.

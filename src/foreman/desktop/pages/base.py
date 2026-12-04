@@ -10,6 +10,10 @@ class Page(QWidget):
     key = ""
     title = ""
     summary = ""
+    headline = ""
+    """The heading shown on the page, when it differs from the name in the navigation."""
+    advanced = False
+    """Kept out of the navigation until the person asks for the advanced screens."""
 
     def __init__(self, ctx: Context) -> None:
         super().__init__()
@@ -23,12 +27,17 @@ class Page(QWidget):
         top = QHBoxLayout()
         titles = QVBoxLayout()
         titles.setSpacing(2)
-        titles.addWidget(heading(self.title))
+        titles.addWidget(heading(self.headline or self.title))
         if self.summary:
             titles.addWidget(muted(self.summary))
         top.addLayout(titles, 1)
         top.addLayout(self.toolbar)
         self.body.addLayout(top)
+
+    @property
+    def live(self) -> bool:
+        """Whether the page should be redrawn even when nothing new has been recorded."""
+        return False
 
     def refresh(self) -> None:
         """Show what the service holds now. Called when the page is shown or things change."""
